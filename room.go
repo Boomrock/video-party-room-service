@@ -1,8 +1,9 @@
 package main
 
 import (
-	"fmt"
+	"log"
 	"net/http"
+	"os"
 	"room/database"
 	"room/handlers/room"
 	"room/handlers/user"
@@ -19,13 +20,11 @@ import (
 func main() {
 	sqllite, err := database.New("./sqlite.db")
 	if err != nil {
-		fmt.Printf(fmt.Errorf("база данных не открылась: %w", err).Error())
-		return
+		log.Fatalf("база данных не открылась: %v", err)
 	}
 	err = sqllite.CreateTable()
 	if err != nil {
-		fmt.Printf(fmt.Errorf("база данных не создалась: %w", err).Error())
-		return
+		log.Fatalf("база данных не создалась: %v", err)
 	}
 
 	router := chi.NewRouter()
@@ -43,6 +42,10 @@ func main() {
 		r.Get("/delete", user.DeleteUser(sqllite))
 	})
 
-	fmt.Println("Сервер запущен на http://localhost:3000")
-	http.ListenAndServe(":3000", router)
+	address := os.Getenv("PARTY_VIDEO_LISTEN_ADDR")
+	if address == "" {
+		address = ":3000"
+	}
+	log.Printf("Сервис комнат слушает %s", address)
+	log.Fatal(http.ListenAndServe(address, router))
 }
